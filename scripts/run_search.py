@@ -138,9 +138,14 @@ def main():
     jobs += [(d, args.stability_noise, s) for d in args.datasets for s in args.stability_seeds
              if (d, args.stability_noise, s) not in jobs]
     results = json.loads(Path(args.out).read_text()) if Path(args.out).exists() else []
-    done = {(r["dataset"], r["noise"], r["seed"]) for r in results}
+    raw_inputs = "x y vx vy mu"
+    inputs = raw_inputs + (" r" if args.add_r else "")
+    # The original stored runs predate the inputs field and used raw coordinates.
+    done = {(r["dataset"], r["noise"], r["seed"], r.get("inputs", raw_inputs)) for r in results}
     for dataset, noise, seed in jobs:
-        if (dataset, noise, seed) in done:
+        if (dataset, noise, seed, inputs) in done:
+            print(f"[{dataset} noise={noise} seed={seed}] skipped (already completed; inputs={inputs})",
+                  flush=True)
             continue
         data = make(dataset, noise, seed)
         early = data.t < 1.0                      # first of two periods: used for fitting
@@ -166,7 +171,7 @@ def main():
         poly_scores = {k: drift_ratio(poly, X, o) for k, (X, o) in splits.items()}
         truth = {name: {k: drift_ratio(lambda X, n=name: true_invariants(X)[n], Xs, o)
                         for k, (Xs, o) in splits.items()} for name in ["energy", "angular_momentum"]}
-        rec = {"dataset": dataset, "noise": noise, "seed": seed, "inputs": "x y vx vy mu" + (" r" if args.add_r else ""),
+        rec = {"dataset": dataset, "noise": noise, "seed": seed, "inputs": inputs,
                "seconds": secs, "candidates": cands,
                "polynomial": {"expression": poly.describe(), **{f"rho_{k}": v for k, v in poly_scores.items()}},
                "true_invariants": truth}
