@@ -65,7 +65,11 @@ def fixed_L_orbits(noise, seed, n=N_ORBITS, L0=8.0):
 
 
 def make(dataset, noise, seed):
-    return simulate(N_ORBITS, SAMPLES, noise, seed) if dataset == "A" else fixed_L_orbits(noise, seed)
+    if dataset == "A":
+        return simulate(N_ORBITS, SAMPLES, noise, seed)
+    if dataset == "B":
+        return fixed_L_orbits(noise, seed)
+    raise ValueError(f"unknown dataset {dataset!r}: expected 'A' or 'B'")
 
 
 def run_pysr(X, orbit, seed, niterations, max_size=20, add_r=False):
@@ -115,7 +119,7 @@ def main():
     ap.add_argument("--noise", nargs="+", type=float, default=[0.0, 0.001, 0.01, 0.03],
                     help="noise levels to run, as fractions "
                          "(default: 0 0.001 0.01 0.03)")
-    ap.add_argument("--datasets", nargs="+", default=["A", "B"],
+    ap.add_argument("--datasets", nargs="+", choices=["A", "B"], default=["A", "B"],
                     help="datasets to run: A (generic) and/or B (fixed-L) (default: A B)")
     ap.add_argument("--seeds", nargs="+", type=int, default=[0],
                     help="random seeds for the main runs (default: 0)")
