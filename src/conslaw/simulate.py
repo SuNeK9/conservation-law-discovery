@@ -32,9 +32,16 @@ FOUR_PI2 = 4 * np.pi ** 2
 
 @dataclass
 class OrbitSet:
+    """Container for simulated two-body orbit data.
+
+    X is an (N, 5) array of 2D states (x, y, vx, vy, mu) or (N, 7) array of 3D states (x, y, z, vx, vy, vz, mu),
+    with positions in AU, velocities in AU/yr, and mu = GM = 4pi^2 AU^3/yr^2 for 1 solar mass.
+    orbit is an (N,) integer array of orbit IDs.
+    t is an (N,) float array of sample times in units of each orbit's period.
+    period is an (n_orbits,) float array of orbital periods in years."""
     X: np.ndarray        # columns: x, y, vx, vy, mu, or x, y, z, vx, vy, vz, mu with dim=3
     orbit: np.ndarray    # orbit index of each sample
-    t: np.ndarray        # time of each sample (yr)
+    t: np.ndarray        # time of each sample in units of the orbit's period
     period: np.ndarray   # orbital period per orbit (yr)
 
     @property
@@ -67,9 +74,20 @@ def _random_plane(rng) -> np.ndarray:
 def simulate(n_orbits: int = 40, samples: int = 60, noise: float = 0.0, seed: int = 0,
              a_range=(0.5, 5.0), e_range=(0.0, 0.8), m_range=(1.0, 1.0), periods: float = 2.0,
              dim: int = 2) -> OrbitSet:
-    """Random orbits, observed at random times. dim=3 tilts each orbit's plane at random and integrates the
-    motion in 3D; dim=2 draws the same random numbers as before the option existed, so stored results still
-    match their seeds."""
+    """Random orbits, observed at random times.
+
+    n_orbits: number of orbits to simulate (default 40).
+    samples: number of sample points per orbit (default 60).
+    noise: Gaussian noise scale as a fraction of median position |r| (AU) and velocity |v| (AU/yr) (default 0.0).
+    seed: random seed for reproducibility (default 0).
+    a_range: (min, max) semi-major axis in AU (default (0.5, 5.0)).
+    e_range: (min, max) orbital eccentricity (default (0.0, 0.8)).
+    m_range: (min, max) central mass in solar masses (default (1.0, 1.0)), scaling mu = GM = 4pi^2 * m (AU^3/yr^2).
+    periods: observation duration for each orbit in units of its orbital period (default 2.0).
+    dim: 2 for planar motion, 3 to tilt each orbit's plane at random in 3D (default 2).
+
+    Returns an OrbitSet containing N = n_orbits * samples total samples. X has shape (N, 5) for dim=2
+    (x, y, vx, vy, mu) or (N, 7) for dim=3 (x, y, z, vx, vy, vz, mu). Positions are in AU, velocities in AU/yr."""
     if dim not in (2, 3):
         raise ValueError(f"dim must be 2 or 3, not {dim!r}")
     rng = np.random.default_rng(seed)
