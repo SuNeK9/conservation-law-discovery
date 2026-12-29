@@ -114,6 +114,16 @@ def test_symbolic_helpers():
     assert not dimension_check("x + vx")["consistent"]
 
 
+def test_classify_invalid_and_energy_times_angular_momentum():
+    # a constant has no variance, so it cannot be told apart from anything
+    assert classify("1.0") == "invalid"
+    # E * L, written out in x, y, vx and vy with GM = 39.478: determined by
+    # the pair (E, L) together, but by neither one alone
+    energy = "0.5*(vx*vx + vy*vy) - 39.478/sqrt(x*x + y*y)"
+    assert classify(f"({energy})*(x*vy - y*vx)") == \
+        "function of energy and angular momentum"
+
+
 def test_julia_loss_matches_python_definition():
     s = julia_loss()
     assert "invariance_loss" in s and "(w / n) / tot" in s
