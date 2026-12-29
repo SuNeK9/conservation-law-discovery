@@ -99,6 +99,23 @@ def test_polynomial_baseline_finds_angular_momentum(clean):
     assert classify_poly(p) == "angular_momentum"
 
 
+def test_polynomial_describe_shows_angular_momentum_terms(clean):
+    p = PolynomialInvariant().fit(clean.X, clean.orbit)
+
+    def terms(top):
+        parsed = []
+        for term in p.describe(top=top).split(" + "):
+            coefficient, name = term.split("*", 1)
+            parsed.append((float(coefficient), name))
+        return parsed
+
+    largest = terms(2)
+    assert {name for _, name in largest} == {"x*vy", "y*vx"}
+    assert largest[0][0] * largest[1][0] < 0        # opposite signs, as in x*vy - y*vx
+    assert len(terms(1)) == 1                       # top limits the number of terms
+    assert terms(1)[0][1] in {"x*vy", "y*vx"}
+
+
 def classify_poly(p):
     # the fitted combination should rank states the same way L does (up to functions of mu)
     from scipy.stats import spearmanr
