@@ -23,6 +23,7 @@ check and the classifier read 2D states.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from operator import index
 
 import numpy as np
 from scipy.integrate import solve_ivp
@@ -93,6 +94,22 @@ def simulate(n_orbits: int = 40, samples: int = 60, noise: float = 0.0, seed: in
 
     Returns an OrbitSet containing N = n_orbits * samples total samples. X has shape (N, 5) for dim=2
     (x, y, vx, vy, mu) or (N, 7) for dim=3 (x, y, z, vx, vy, vz, mu). Positions are in AU, velocities in AU/yr."""
+    for name, count in (("n_orbits", n_orbits), ("samples", samples)):
+        try:
+            valid_count = index(count) >= 1
+        except TypeError:
+            valid_count = False
+        if not valid_count:
+            raise ValueError(f"{name} must be an integer >= 1, got {count!r}")
+    if not 0 < periods < np.inf:
+        raise ValueError(f"periods must be finite and positive, got {periods!r}")
+    for name, bounds in (("a_range", a_range), ("m_range", m_range)):
+        low, high = bounds
+        if not 0 < low <= high < np.inf:
+            raise ValueError(f"{name} must have finite bounds with 0 < min <= max, got {bounds!r}")
+    low, high = e_range
+    if not 0 <= low <= high < 1:
+        raise ValueError(f"e_range must satisfy 0 <= min <= max < 1, got {e_range!r}")
     validate_noise(noise)
     if dim not in (2, 3):
         raise ValueError(f"dim must be 2 or 3, not {dim!r}")
