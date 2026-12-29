@@ -75,3 +75,19 @@ def test_resume_distinguishes_input_configurations(tmp_path, monkeypatch, capsys
         assert "skip" in run(add_r).lower()
     assert calls == [not existing_has_r]
     assert path.read_bytes() == before
+
+
+@pytest.mark.parametrize("noise", [-0.01, float("nan"), float("inf"), float("-inf")])
+@pytest.mark.parametrize("dataset", ["A", "B"])
+def test_invalid_noise_is_reported(dataset, noise):
+    with pytest.raises(ValueError, match="noise") as error:
+        if dataset == "A":
+            simulate(n_orbits=1, noise=noise)
+        else:
+            run_search.fixed_L_orbits(noise, seed=0, n=1)
+    assert str(noise) in str(error.value)
+
+
+def test_zero_noise_is_valid_for_both_datasets():
+    assert simulate(n_orbits=1, noise=0).X.size > 0
+    assert run_search.fixed_L_orbits(0, seed=0, n=1).X.size > 0
