@@ -1,10 +1,10 @@
 import numpy as np
 import pytest
 
-from conslaw.baselines import PolynomialInvariant
+from conslaw.baselines import PolynomialInvariant, poly_features
 from conslaw.invariance import drift_ratio, julia_loss
 from conslaw.simulate import simulate, true_invariants
-from conslaw.symbolic import classify, dimension_check
+from conslaw.symbolic import classify, dimension_check, to_sympy
 
 
 @pytest.fixture(scope="module")
@@ -91,6 +91,52 @@ def test_trivial_quantities_are_rejected(clean, f):
 ])
 def test_non_invariants_score_high(clean, f):
     assert drift_ratio(f, clean.X, clean.orbit) > 0.3
+
+
+def test_poly_features_preserve_2d_columns_with_or_without_mu(clean):
+    features, names = poly_features(clean.X, degree=2)
+    without_mu, names_without_mu = poly_features(clean.X[:, :4], degree=2)
+    assert names == names_without_mu
+    np.testing.assert_array_equal(features, without_mu)
+    np.testing.assert_allclose(features[:, names.index("x*vy")], clean.X[:, 0] * clean.X[:, 3])
+
+
+@pytest.mark.parametrize("evaluate", [
+    poly_features,
+    lambda X: PolynomialInvariant().fit(X, np.zeros(len(X), dtype=int)),
+])
+def test_polynomial_baseline_rejects_3d_states(evaluate):
+    d = simulate(n_orbits=2, samples=3, seed=3, dim=3)
+    with pytest.raises(ValueError, match="only 2D states"):
+        evaluate(d.X)
+
+
+def test_fitted_polynomial_rejects_3d_states(clean):
+    p = PolynomialInvariant().fit(clean.X, clean.orbit)
+    d = simulate(n_orbits=2, samples=3, seed=3, dim=3)
+    with pytest.raises(ValueError, match="only 2D states"):
+        p(d.X)
+
+
+def test_symbolic_function_preserves_2d_angular_momentum(clean):
+    values = to_sympy("x*vy - y*vx")["fn"](clean.X)
+    np.testing.assert_allclose(values, true_invariants(clean.X)["angular_momentum"])
+    assert drift_ratio(to_sympy("x*vy - y*vx")["fn"], clean.X, clean.orbit) < 1e-4
+
+
+@pytest.mark.parametrize("equation", ["x*vy - y*vx", "1.0"])
+def test_symbolic_functions_reject_3d_states(equation):
+    d = simulate(n_orbits=2, samples=3, seed=3, dim=3)
+    with pytest.raises(ValueError, match="only 2D states"):
+        to_sympy(equation)["fn"](d.X)
+
+
+@pytest.mark.parametrize("shape", [(5,), (2, 3), (2, 6), (2, 5, 1)])
+def test_2d_evaluators_reject_malformed_state_arrays(shape):
+    X = np.zeros(shape)
+    for evaluate in (poly_features, to_sympy("x")["fn"]):
+        with pytest.raises(ValueError, match="only 2D states"):
+            evaluate(X)
 
 
 def test_polynomial_baseline_finds_angular_momentum(clean):

@@ -30,6 +30,8 @@ def to_sympy(equation: str) -> dict:
     f = sp.lambdify(SYMS, expr, "numpy")
 
     def fn(X):
+        if X.ndim != 2 or X.shape[1] != 5:
+            raise ValueError("symbolic functions support only 2D states with shape (N, 5)")
         with np.errstate(all="ignore"):
             v = f(*[X[:, i] for i in range(5)])
         return np.broadcast_to(np.asarray(v, dtype=float), (len(X),)).copy()
