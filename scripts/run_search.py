@@ -26,7 +26,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from conslaw.baselines import PolynomialInvariant  # noqa: E402
 from conslaw.invariance import drift_ratio, julia_loss, saturation  # noqa: E402
 from conslaw.io import save_runs  # noqa: E402
-from conslaw.simulate import FOUR_PI2, simulate, true_invariants  # noqa: E402
+from conslaw.simulate import FOUR_PI2, simulate, true_invariants, validate_noise  # noqa: E402
 from conslaw.symbolic import classify, dimension_check, to_sympy  # noqa: E402
 
 N_ORBITS, SAMPLES = 40, 60
@@ -34,6 +34,7 @@ N_ORBITS, SAMPLES = 40, 60
 
 def fixed_L_orbits(noise, seed, n=N_ORBITS, L0=8.0):
     """Orbits sharing specific angular momentum L0 (AU^2/yr), all prograde: energy varies through eccentricity."""
+    validate_noise(noise)
     rng = np.random.default_rng(seed + 500)
     from conslaw.simulate import OrbitSet, _rhs  # noqa: F401
     from scipy.integrate import solve_ivp

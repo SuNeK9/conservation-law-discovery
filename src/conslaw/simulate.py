@@ -71,6 +71,11 @@ def _random_plane(rng) -> np.ndarray:
     return np.array([[np.cos(node), -ci * np.sin(node)], [np.sin(node), ci * np.cos(node)], [0.0, si]])
 
 
+def validate_noise(noise: float) -> None:
+    if not np.isfinite(noise) or noise < 0:
+        raise ValueError(f"noise must be finite and non-negative, got {noise!r}")
+
+
 def simulate(n_orbits: int = 40, samples: int = 60, noise: float = 0.0, seed: int = 0,
              a_range=(0.5, 5.0), e_range=(0.0, 0.8), m_range=(1.0, 1.0), periods: float = 2.0,
              dim: int = 2) -> OrbitSet:
@@ -88,6 +93,7 @@ def simulate(n_orbits: int = 40, samples: int = 60, noise: float = 0.0, seed: in
 
     Returns an OrbitSet containing N = n_orbits * samples total samples. X has shape (N, 5) for dim=2
     (x, y, vx, vy, mu) or (N, 7) for dim=3 (x, y, z, vx, vy, vz, mu). Positions are in AU, velocities in AU/yr."""
+    validate_noise(noise)
     if dim not in (2, 3):
         raise ValueError(f"dim must be 2 or 3, not {dim!r}")
     rng = np.random.default_rng(seed)
