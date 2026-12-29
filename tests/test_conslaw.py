@@ -21,8 +21,15 @@ def test_simulator_conserves_energy_and_angular_momentum(clean):
 
 
 def test_true_invariants_score_near_zero(clean):
-    for name in ("energy", "angular_momentum"):
-        assert drift_ratio(lambda X, n=name: true_invariants(X)[n], clean.X, clean.orbit) < 1e-4
+    for name in ("energy", "angular_momentum", "runge_lenz_x", "runge_lenz_y"):
+        assert drift_ratio(lambda X, n=name: true_invariants(X)[n], clean.X, clean.orbit) < 1e-4, name
+
+
+def test_runge_lenz_points_toward_perihelion():
+    # Drift alone cannot distinguish a component from its negative or a swapped pair.
+    inv = true_invariants(np.array([[1., 0., 0., 0.5, 1.], [0., 2., -1., 0., 3.]]))
+    np.testing.assert_allclose(inv["runge_lenz_x"], [-0.75, 0.])
+    np.testing.assert_allclose(inv["runge_lenz_y"], [0., -1.])
 
 
 def test_3d_simulator_conserves_energy_and_every_component_of_angular_momentum():
