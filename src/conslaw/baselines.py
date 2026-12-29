@@ -44,7 +44,9 @@ class PolynomialInvariant:
     def fit(self, X, orbit):
         """Fit feature weights w to minimise within-orbit scatter relative to total scatter.
 
-        X is an (N, 5) or (N, 7) array with positions (x, y in AU) and velocities (vx, vy in AU/yr).
+        X is an (N, 5) array of 2D states (x, y, vx, vy, mu) or an (N, 7) array of 3D states
+        (x, y, z, vx, vy, vz, mu), with positions in AU and velocities in AU/yr. Only the first
+        four columns (x, y, vx, vy) enter the polynomial features; z and vz are ignored.
         orbit is an (N,) integer array of orbit IDs. Solves a generalised eigenvalue decomposition and
         returns self with fitted w (shape (P,)), scale, names, and train_ratio."""
         F, self.names = poly_features(X, self.degree)

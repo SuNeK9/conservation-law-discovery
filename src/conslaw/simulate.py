@@ -41,7 +41,7 @@ class OrbitSet:
     period is an (n_orbits,) float array of orbital periods in years."""
     X: np.ndarray        # columns: x, y, vx, vy, mu, or x, y, z, vx, vy, vz, mu with dim=3
     orbit: np.ndarray    # orbit index of each sample
-    t: np.ndarray        # time of each sample (yr)
+    t: np.ndarray        # time of each sample in units of the orbit's period (yr/P)
     period: np.ndarray   # orbital period per orbit (yr)
 
     @property
