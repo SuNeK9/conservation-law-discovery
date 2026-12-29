@@ -37,11 +37,11 @@ class OrbitSet:
     X is an (N, 5) array of 2D states (x, y, vx, vy, mu) or (N, 7) array of 3D states (x, y, z, vx, vy, vz, mu),
     with positions in AU, velocities in AU/yr, and mu = GM = 4pi^2 AU^3/yr^2 for 1 solar mass.
     orbit is an (N,) integer array of orbit IDs.
-    t is an (N,) float array of sample times in units of each orbit's period (yr/P).
+    t is an (N,) float array of sample times in units of each orbit's period.
     period is an (n_orbits,) float array of orbital periods in years."""
     X: np.ndarray        # columns: x, y, vx, vy, mu, or x, y, z, vx, vy, vz, mu with dim=3
     orbit: np.ndarray    # orbit index of each sample
-    t: np.ndarray        # time of each sample in units of the orbit's period (yr/P)
+    t: np.ndarray        # time of each sample in units of the orbit's period
     period: np.ndarray   # orbital period per orbit (yr)
 
     @property

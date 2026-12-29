@@ -22,7 +22,7 @@ NAMES = ["x", "y", "vx", "vy", "mu"]
 def poly_features(X, degree=3):
     """Generate monomial features in (x, y, vx, vy) up to a given degree.
 
-    X is an (N, 4+) float array with columns x, y (AU) and vx, vy (AU/yr). degree is the maximum
+    X is an (N, 4+) float array with columns x, y (AU) and vx, vy (AU/yr); 2D states only. degree is the maximum
     monomial degree (default 3). Returns a tuple (features, names) where features is an (N, P) float
     array of polynomial terms and names is a list of P term name strings (e.g. "x*vy")."""
     cols, names = [], []
@@ -44,9 +44,8 @@ class PolynomialInvariant:
     def fit(self, X, orbit):
         """Fit feature weights w to minimise within-orbit scatter relative to total scatter.
 
-        X is an (N, 5) array of 2D states (x, y, vx, vy, mu) or an (N, 7) array of 3D states
-        (x, y, z, vx, vy, vz, mu), with positions in AU and velocities in AU/yr. Only the first
-        four columns (x, y, vx, vy) enter the polynomial features; z and vz are ignored.
+        X is an (N, 5) array of 2D states (x, y, vx, vy, mu). 3D states are not supported.
+        Positions are in AU and velocities in AU/yr.
         orbit is an (N,) integer array of orbit IDs. Solves a generalised eigenvalue decomposition and
         returns self with fitted w (shape (P,)), scale, names, and train_ratio."""
         F, self.names = poly_features(X, self.degree)
