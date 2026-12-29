@@ -1,15 +1,12 @@
 """Parse, check and identify candidate expressions.
 
 * to_sympy: PySR equation string -> sympy expression + numpy function of X (x, y, vx, vy, mu).
-* dimension_check: with x, y in length L, velocities in L/T and mu in L^3/T^2, and every
-  numeric constant dimensionless, is the expression dimensionally consistent? (Adding a
-  length to a velocity is not.) With infer_constants=True a fitted constant may carry units instead,
-  and the units it would need are reported.
+* dimension_check: is the expression consistent with x and y in L, velocities in L/T and mu in L^3/T^2?
+  The search may write GM or its reciprocal as a number, so we recognize fitted multiples of either.
+  Other constants are dimensionless unless infer_constants=True, which reports the units they need.
 * classify: which known invariant (energy or angular momentum), if any, the candidate is a function of.
   Uses a nearest-neighbour fit on one noise-free state from each of 2,000 new orbits, so it accepts any
   function of the invariant (e.g. -2E, L + 75/L). The Runge-Lenz check is in scripts/check_runge_lenz.py.
-  A fitted constant within 2% of a simple multiple of 4 pi^2 is treated as GM_sun (units of mu)
-  before the dimension check, since with mu fixed the search may write the number instead of the symbol.
 """
 from __future__ import annotations
 
@@ -75,14 +72,20 @@ def _dims(e):
 
 
 def _constants_to_mu(expr):
-    """A fitted constant close to a simple multiple of 4 pi^2 is GM_sun in AU^3/yr^2: give it mu's units."""
+    """Restore units when the search rescales the energy by GM or its reciprocal."""
     mu = SYMS[4]
+    gm = 4 * np.pi ** 2
     reps = {}
     for c in expr.atoms(sp.Float):
-        ratio = float(c) / (4 * np.pi ** 2)
-        for simple in (1, -1, 2, -2, 0.5, -0.5):
-            if abs(ratio - simple) <= 0.02 * abs(simple):
-                reps[c] = sp.Float(simple) * mu
+        value = float(c)
+        for factor in (0.25, 0.5, 1, 2, 4):
+            signed = factor if value > 0 else -factor
+            if abs(value - signed * gm) <= 0.02 * factor * gm:
+                reps[c] = sp.Float(signed) * mu
+                break
+            if abs(value - signed / gm) <= 0.02 * factor / gm:
+                reps[c] = sp.Float(signed) / mu
+                break
     return expr.xreplace(reps)
 
 
@@ -154,7 +157,8 @@ def _infer_constant_dims(equation: str) -> dict:
 def dimension_check(equation: str, infer_constants: bool = False) -> dict:
     """Is the formula dimensionally consistent, and what are its units?
 
-    By default a fitted constant is dimensionless unless it matches GM. With infer_constants=True a formula
+    By default fitted constants within 2% of ±0.25, ±0.5, ±1, ±2 or ±4 times GM or 1/GM
+    carry the units of the corresponding quantity. With infer_constants=True a formula
     that fails that test passes if its constants can carry units that make it consistent, and "constants"
     lists those units in order of appearance. That is a weaker test: almost any sum with a constant in each
     term can pass, so use it to read a formula, not to filter a search.

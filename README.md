@@ -77,8 +77,9 @@ Three bugs in my own evaluation code also came up while finishing the runs:
   an invariant is itself conserved (`L + 75/L` is as conserved as L), so the question is "is it determined by L?", not
   "is it equal to L?". For dataset B the same test is run against the Runge–Lenz components (A_x, A_y)
   (`scripts/check_runge_lenz.py`).
-* **Units**: x, y in AU, velocities in AU/yr. Numeric constants are dimensionless, except one within 2% of a simple
-  multiple of 4π², which is read as GM. `x + vx` fails; `v²/2 − 39.48/r` passes.
+* **Units**: x, y in AU, velocities in AU/yr. The search sometimes writes GM = 4π² or its reciprocal as a number.
+  A fitted constant within 2% of ±0.25, ±0.5, ±1, ±2 or ±4 times either quantity takes its units.
+  Other constants are dimensionless. Both `v²/2 − 39.48/r` and `0.012665 v² − 1/r` pass. `x + vx` fails.
 * **Selection**: the reported candidate is the knee of each run's Pareto front: the largest drop in log loss per added
   node, on the fit data only. Minimum drift is not used because with noise, convoluted functions of L beat L itself on
   raw drift. In dataset A the knee must pass the units check. In dataset B the units filter is dropped. Every B orbit
