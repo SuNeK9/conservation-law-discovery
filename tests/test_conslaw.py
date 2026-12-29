@@ -334,3 +334,16 @@ def test_inferred_units_do_not_excuse_inconsistent_formulas(equation):
 def test_inferring_units_changes_nothing_for_consistent_formulas():
     for equation in ("x*vy - y*vx", "0.5*(vx*vx + vy*vy) - 39.48/sqrt(x*x + y*y)", "(x + vx) - vx"):
         assert dimension_check(equation, infer_constants=True) == dimension_check(equation)
+
+
+@pytest.mark.parametrize("equation", ["x**y", "exp(x)"])
+def test_dimension_check_rejects_dimensional_exponents_and_arguments(equation):
+    assert not dimension_check(equation)["consistent"]
+
+
+@pytest.mark.parametrize("equation", ["exp(x/y)", "(vx/vy)**(x/y)"])
+def test_dimension_check_accepts_dimensionless_exponents_and_arguments(equation):
+    result = dimension_check(equation)
+    assert result["consistent"]
+    assert (result["length"], result["time"]) == (0, 0)
+    
