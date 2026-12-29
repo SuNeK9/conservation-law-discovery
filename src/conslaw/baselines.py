@@ -22,9 +22,12 @@ NAMES = ["x", "y", "vx", "vy", "mu"]
 def poly_features(X, degree=3):
     """Generate monomial features in (x, y, vx, vy) up to a given degree.
 
-    X is an (N, 4+) float array with columns x, y (AU) and vx, vy (AU/yr); 2D states only. degree is the maximum
-    monomial degree (default 3). Returns a tuple (features, names) where features is an (N, P) float
+    X is an (N, 4) or (N, 5) float array with columns x, y (AU), vx, vy (AU/yr), and optional mu;
+    2D states only. degree is the maximum monomial degree (default 3).
+    Returns a tuple (features, names) where features is an (N, P) float
     array of polynomial terms and names is a list of P term name strings (e.g. "x*vy")."""
+    if X.ndim != 2 or X.shape[1] not in (4, 5):
+        raise ValueError("poly_features supports only 2D states with shape (N, 4) or (N, 5)")
     cols, names = [], []
     n = 4  # x, y, vx, vy (mu is the same for every orbit)
     for d in range(1, degree + 1):
