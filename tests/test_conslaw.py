@@ -212,6 +212,38 @@ def test_derived_r_input_is_expanded():
     assert dimension_check("square(vx) + square(vy) - 78.957/r")["consistent"]
 
 
+@pytest.mark.parametrize("equation, expected", [
+    ("2.0*(square(vx)+square(vy)) - 157.91/sqrt(square(x)+square(y))", (2, -2)),
+    ("0.012665*(square(vx)+square(vy)) - 1/sqrt(square(x)+square(y))", (-1, 0)),
+])
+def test_dimension_check_scaled_energy(equation, expected):
+    result = dimension_check(equation)
+    assert result["consistent"]
+    assert (result["length"], result["time"]) == expected
+
+
+@pytest.mark.parametrize("factor", [-4, -2, -1, -0.5, -0.25, 0.25, 0.5, 1, 2, 4])
+def test_dimension_check_gm_and_inverse_multiples(factor):
+    gm = 4 * np.pi ** 2
+    for value, expected in ((factor * gm, (3, -2)), (factor / gm, (-3, 2))):
+        result = dimension_check(str(value))
+        assert (result["length"], result["time"]) == expected
+        outside = dimension_check(str(value * 1.021))
+        assert (outside["length"], outside["time"]) == (0, 0)
+
+
+def test_dimension_check_preserves_saved_verdicts():
+    import json
+    from pathlib import Path
+
+    for name in ("runs.json", "runs_with_r.json"):
+        runs = json.loads((Path(__file__).resolve().parents[1] / "results" / name).read_text())
+        for run in runs:
+            for candidate in run["candidates"]:
+                eq = candidate["equation"]
+                assert dimension_check(eq)["consistent"] == candidate["dimensions"]["consistent"], (name, eq)
+
+
 def test_dimension_check_does_not_expand_nested_powers():
     # fully expanding this has tens of thousands of terms and once ran a search out of memory
     eq = "square(square(square(square(square((x * vy) - (y * vx) + 9.59 + vx + y)))))"
